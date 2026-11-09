@@ -16,8 +16,9 @@ main :: IO ()
 main = return ()
 
 -- Etapa 0: tipo de dados para proposições (aula 10)
+type Name = Char -- 'x', 'y', 'z', etc.
 data Prop = Const Bool      -- constantes (True / False)
-          | Var Char        -- variáveis
+          | Var Name        -- variáveis
           | And Prop Prop   -- conjunção
           | Or Prop Prop    -- disjunção
           | Not Prop        -- negação
@@ -76,11 +77,11 @@ factor = do char '!'
              char ')'
              return p
  
--- | nome de variável: uma única letra minúscula
+-- nome de variável: uma única letra minúscula
 name :: Parser Char
 name = satisfy isLower
  
--- | constante booleana: T ou F
+-- constante booleana: T ou F
 constant :: Parser Bool
 constant = do char 'T'
               return True
@@ -101,13 +102,11 @@ constant = do char 'T'
 
 
 -- Etapa 2: avaliação e tabela de verdade (Ficha 5)
-
  
--- | um ambiente associa um valor lógico a cada variável
+-- um ambiente associa um valor lógico a cada variável
 type Env = [(Name, Bool)]
  
--- | lista das variáveis de uma proposição, SEM repetições
--- (varsAll junta tudo, o nub remove as repetições no fim)
+-- lista das variáveis de uma proposição, SEM repetições
 vars :: Prop -> [Name]
 vars p = nub (varsAll p)
   where
@@ -117,7 +116,7 @@ vars p = nub (varsAll p)
     varsAll (And q r) = varsAll q ++ varsAll r
     varsAll (Or q r) = varsAll q ++ varsAll r
  
--- | avaliar uma proposição num ambiente
+-- avaliar uma proposição num ambiente
 eval :: Env -> Prop -> Bool
 eval _ (Const b) = b
 eval env (Var x)   = case lookup x env of
@@ -127,21 +126,38 @@ eval env (Not p) = not (eval env p)
 eval env (And p q) = eval env p && eval env q
 eval env (Or p q) = eval env p || eval env q
  
--- | todas as combinações de n valores lógicos (2^n listas)
+-- todas as combinações de n valores lógicos (2^n listas)
 booleans :: Int -> [[Bool]]
 booleans 0 = [[]]
 booleans n = [x : xs | x <- [False, True], xs <- booleans (n - 1)]
  
--- | tabela de verdade: o valor da proposição para cada atribuição
+-- tabela de verdade: o valor da proposição para cada atribuição
 -- zip associa os nomes das variáveis a cada combinação de booleanos
 truthTable :: Prop -> [Bool]
 truthTable p = [ eval (zip vs bs) p | bs <- booleans (length vs) ]
   where vs = vars p
  
--- TODO (testar a Etapa 2 no ghci):
+-- Testes feitos:
 --   vars (And (Var 'a') (Or (Var 'b') (Var 'a'))) deu "ab"
 --   booleans 2 deu [[False,False],[False,True],[True,False],[True,True]]
 --   eval [('a',True)] (Not (Var 'a')) deu False
 --   truthTable (And (Var 'a') (Var 'b')) deu [False,False,False,True]
 --   truthTable (Or (Var 'a') (Var 'a')) deu [False,True]  (2 linhas, não 4)
 --   truthTable (Const True) deu [True]  (sem variáveis: 1 linha)
+
+
+-- Etapa 3: classificação (TASK 2)
+
+ 
+-- classificar uma proposição a partir da sua tabela de verdade
+classify :: Prop -> String
+classify p
+  | and table = "TAUTOLOGY" -- verdadeira em todas as linhas
+  | not (or table) = "CONTRADICTION" -- falsa em todas as linhas
+  | otherwise = "CONTINGENT" -- mistura de verdadeiro e falso
+  where table = truthTable p
+ 
+-- Testes feitos:
+--   classify (Const True) deu "TAUTOLOGY"
+--   classify (And (Var 'a') (Const False)) deu "CONTRADICTION"
+--   classify (Var 'a') deu "CONTINGENT"
