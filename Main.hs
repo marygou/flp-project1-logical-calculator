@@ -11,10 +11,6 @@ import Parsing
 import Data.Char
 import Data.List (nub)
 
--- main temporario -> fazer na etapa 4
-main :: IO ()
-main = return ()
-
 -- Etapa 0: tipo de dados para proposições (aula 10)
 type Name = Char -- 'x', 'y', 'z', etc.
 data Prop = Const Bool      -- constantes (True / False)
@@ -161,3 +157,32 @@ classify p
 --   classify (Const True) deu "TAUTOLOGY"
 --   classify (And (Var 'a') (Const False)) deu "CONTRADICTION"
 --   classify (Var 'a') deu "CONTINGENT"
+
+
+-- Etapa 4: programa principal (TASK 2)
+ 
+-- lê todo o input, processa linha a linha.
+ 
+main :: IO ()
+main
+  = do txt <- getContents
+       calculator (lines txt)
+ 
+-- ler, classificar e escrever (uma linha de cada vez)
+calculator :: [String] -> IO ()
+calculator []     = return ()
+calculator (l:ls) = do putStrLn (evaluate l)
+                       calculator ls
+ 
+-- classificar uma única linha de texto
+evaluate :: String -> String
+evaluate txt
+  = case parse prop txt of
+      [ (tree, "") ] -> classify tree
+      _              -> "parse error; try again"
+        -- TODO: tratar linhas inválidas;
+        -- confirmar no Codex se esta mensagem serve (ou se há que ignorar).
+ 
+-- Ainda por fazer: testar com ficheiros de input e output, como no exemplo do enunciado.
+--   compilar: ghc Main.hs
+--   correr: ./Main < exemplo.txt | diff - esperado.txt
